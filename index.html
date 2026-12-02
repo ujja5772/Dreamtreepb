@@ -335,6 +335,8 @@ body.helper-open #swrite .wrap{padding-right:360px}
 .secret .sh{font-size:13px;color:var(--sub);margin-top:2px}
 .spellLog{font-family:'Nunito';font-weight:800;font-size:15px;line-height:1.6}
 .spellLog .no{color:#9a5b00}
+.qrTwo{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:10px}.qrCol{background:#fffdf6;border:2px solid var(--line);border-radius:16px;padding:10px 14px;width:340px}.qrCol h3{font-size:18px}.qrCol h3 .en{display:block;font-size:11px}.qrImg{display:inline-block;background:#fff;padding:8px;border-radius:12px;margin:6px 0}.qrU{font:700 11px Nunito,sans-serif;color:var(--sub);word-break:break-all;margin-bottom:8px}
+.qrLink{display:none}.share .qrLink{display:block;position:fixed;right:14px;bottom:12px;z-index:5;background:rgba(255,255,255,.92);border:2px solid #e8c766;border-radius:14px;padding:8px 14px;font:16px Jua,sans-serif;color:#5a3e2b;cursor:pointer;text-align:center}.qrLink .en{display:block;font-size:11px}
 .padTab{display:none}.share .padTab{display:inline-block;background:#fff4e0;border-color:#f0c27a}.share .padTab.on{background:#e8902a;color:#fff}
 .share .tab.forest,.share .postBtn,.share .tLink,.share #demoBar{display:none!important}
 .cardCv{width:100%;height:auto;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.12);background:#fdf6ec}
@@ -453,6 +455,7 @@ img.santaFly{position:fixed;top:14%;left:-40%;width:min(520px,60vw);z-index:90;a
   </div>
   <div class="hFoot">made by Tr. Olivia</div>
   <button class="tLink" onclick="go('teacher')">선생님 · Teacher</button>
+  <button class="qrLink" onclick="openShareQR()">📱 QR 만들기 (선생님용)<span class="en">Make a QR code</span></button>
 </section>
 
 <!-- STUDENT LOGIN -->
@@ -1633,6 +1636,33 @@ function qrInto(el,text,size){el.innerHTML='';try{const q=new QRLib.QRCode(-1,QR
     for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))r+=`M${x+pad},${y+pad}h1v1h-1z`;
     el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${t}" height="${t}" fill="#fff"/><path d="${r}" fill="#000"/></svg>`}
   catch(e){el.innerHTML=`<p class="ko">${B('QR을 만들 수 없어요. 아래 주소를 쓰세요.','QR not available. Use the link below.')}</p>`}}
+/* 공유판: 학생 접속 QR(꿈 트리) + 패들릿 바로가기 QR */
+function openShareQR(){
+  const base=location.href.split('#')[0];
+  const isPad=p=>/^https:\/\/([a-z0-9-]+\.)?padlet\.(com|org)\//i.test(p);
+  const cur=()=>{const p=($('qrPad').value||'').trim(),ok=!p||isPad(p);return {p:ok?p:'',ok,app:ok&&p?`${base}#padlet=${encodeURIComponent(p)}`:base}};
+  const mk=()=>{const c=cur();$('qrWarn').classList.toggle('hidden',c.ok);qrInto($('qrApp'),c.app,290);$('qrAppUrl').textContent=c.app;
+    return c};
+  $('modalBox').className='box wide';
+  $('modalBox').innerHTML=`<button class="x" id="mx">✕</button><div style="text-align:center">
+    <h2 style="font-size:28px">${B('📱 QR 만들기','Make QR codes')}</h2>
+    <p class="ko" style="color:var(--sub);margin:4px 0 8px">${B('우리 반 패들릿 주소를 넣으면 이 QR에 패들릿이 같이 연결돼요. 학생은 4단계에서 "패들릿 열기"로 바로 가요. (비워 둬도 돼요)','Paste your Padlet link (optional). Students can open it in Step 4.')}</p>
+    <div><input id="qrPad" placeholder="패들릿 주소 https://padlet.com/..." style="display:block;width:100%;max-width:480px;margin:0 auto;text-align:center"></div>
+    <div id="qrWarn" class="ko hidden" style="color:#c0392b;font-size:14px;margin-top:4px">${B('패들릿 주소(https://padlet.com/...)만 넣을 수 있어요.','Only padlet.com links.')}</div>
+    <div class="qrTwo">
+      <div class="qrCol"><h3>📱 꿈 트리 접속 QR <span class="en">Students start here</span></h3><div id="qrApp" class="qrImg"></div><div id="qrAppUrl" class="qrU"></div>
+        <button class="btn red" id="prApp">${B('🖨 A4로 출력','Print')}</button></div>
+    </div>
+    ${!/netlify\.app|vercel\.app|github\.io/.test(location.hostname)?`<p class="ko" style="color:var(--warn);font-size:14px;margin-top:6px">${B('지금은 체험 페이지 주소예요. 넷리파이에 올린 사이트에서 열어 QR을 만드세요.','Open this on your own site to make the real QR.')}</p>`:''}
+    <div class="modal-actions"><button class="btn ghost" id="qrCopy">${B('🔗 꿈 트리 주소 복사','Copy link')}</button></div></div>`;
+  $('qrPad').value=ls.get('wt_share_padlet')||'';$('qrPad').oninput=()=>{ls.set('wt_share_padlet',$('qrPad').value.trim());mk()};mk();
+  $('mx').onclick=()=>$('modal').classList.add('hidden');
+  $('qrCopy').onclick=async()=>{const u=mk().app;try{await navigator.clipboard.writeText(u);toast('주소를 복사했어요.','Copied!')}catch(e){toast('복사가 안 돼요. 주소를 직접 선택해 복사해 주세요.','Copy failed.')}};
+  const pr=(title,sub,u)=>{$('printArea').innerHTML=`<div class="qrPage"><h1>${title}</h1><div class="qrSub">${sub}</div><div id="qrPrintBox"></div><div class="qrUrl">${esc(u)}</div><div class="qrFoot">made by Tr. Olivia</div></div>`;
+    qrInto($('qrPrintBox'),u,560);setTimeout(()=>{try{window.print()}catch(e){}},400)};
+  $('prApp').onclick=()=>pr('🎄 Dream Tree','꿈 트리 · QR을 찍고 나의 버킷리스트를 써요',mk().app);
+  $('modal').classList.remove('hidden');
+}
 function openQR(){
   const url=classURL(TC);
   $('modalBox').className='box';
@@ -1854,7 +1884,7 @@ async function printCards(){
   setTimeout(()=>{try{window.print()}catch(e){}},700);
 }
 
-Object.assign(window,{aiFixAll,saveCardGif,saveCardImg,shareReset,togglePost,pwDialog,toggleGallery,saveMore,pickTop,addRow,playMine,openShop,openQR,castSpell,go,studentStart,showTab,logout,toggleEx,checkAll,applyAll,submitMain,saveOrn,saveMissions,speakAll,stopSpeak,toggleRec,teacherLogin,randomPick,toggleNames,loadTree,printCards,openSettings,tLogout,toggleHelper,openCards,closeCards,aiAll,
+Object.assign(window,{openShareQR,aiFixAll,saveCardGif,saveCardImg,shareReset,togglePost,pwDialog,toggleGallery,saveMore,pickTop,addRow,playMine,openShop,openQR,castSpell,go,studentStart,showTab,logout,toggleEx,checkAll,applyAll,submitMain,saveOrn,saveMissions,speakAll,stopSpeak,toggleRec,teacherLogin,randomPick,toggleNames,loadTree,printCards,openSettings,tLogout,toggleHelper,openCards,closeCards,aiAll,
   _t:{checkLine,openOrn,getS:()=>S,promptOf:id=>promptOf(TREE.find(x=>x.id===id))}});
 }
 </script>
