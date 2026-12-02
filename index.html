@@ -669,7 +669,7 @@ img.santaFly{position:fixed;top:14%;left:-40%;width:min(520px,60vw);z-index:90;a
 <script src="vocab.js"></script>
 <script>
 /* 공유판: window.SHARE_MODE=true 이면 서버 없이 이 기기에만 저장하고, 마지막에 이미지로 저장해 패들릿에 올려요 */
-window.SHARE_MODE=window.SHARE_MODE||false;
+window.SHARE_MODE=true;
 const SHARE=!!window.SHARE_MODE;
 {
 /* ========== CONFIG ========== */
@@ -688,7 +688,7 @@ function toast(ko,en=''){const t=$('toast');t.innerHTML=esc(ko)+(en?`<span class
 const ROWS=[['가 보고 싶은 곳','A place to visit','I want to travel to '],['해 보고 싶은 경험','An experience to try','I want to '],['배우고 싶은 것','Something to learn','I want to learn '],['만나고 싶은 사람','Someone to meet','I want to meet '],
   ['갖고 싶은 것','Something to have','I want to have ']];
 const EXTRA_ROWS=[['도전하고 싶은 것','A challenge','I want to '],['누군가를 위해 하고 싶은 일','Something for someone','I want to '],['그 외 (자유)','Anything else','I want to ']];
-const MIN_LINES=5,MAX_ROWS=20;
+const MIN_LINES=5,MAX_ROWS=25; // 기본 5 + 더 쓰기 20
 const rowDef=i=>ROWS[i]||EXTRA_ROWS[i-ROWS.length]||['더 이루고 싶은 꿈','More dreams','I want to '];
 const EXAMPLE=['I want to travel to Canada.','I want to swim with dolphins.','I want to learn how to fly a plane.','I want to meet my favorite singer.','I want to have a big dog.'];
 const LINE_ORNS=[1,2,3,5,8,12,9,11];
@@ -1186,7 +1186,7 @@ async function drawCard(f=0,N=12,cv=$('cardCv')){
   for(let i=0;i<12;i++){const a=Math.max(0,Math.sin(ph*2+i*1.7));if(a<.2)continue;const x=tx+tw*(.2+((i*37)%60)/100),y=ty+th*(.15+((i*53)%60)/100),z=9+14*a;
     c.save();c.globalAlpha=a;c.fillStyle='#fff6c8';c.shadowColor='#ffe066';c.shadowBlur=14;c.beginPath();c.moveTo(x,y-z);c.lineTo(x+z*.25,y-z*.25);c.lineTo(x+z,y);c.lineTo(x+z*.25,y+z*.25);c.lineTo(x,y+z);c.lineTo(x-z*.25,y+z*.25);c.lineTo(x-z,y);c.lineTo(x-z*.25,y-z*.25);c.closePath();c.fill();c.restore()}
   // 문장
-  const t=topOf(S.nw,b),L=rankedLines(S.nw,b),n=L.length,two=n>10,fs=n<=5?40:n<=7?34:n<=10?28:n<=14?24:20,lh=fs*1.5;
+  const t=topOf(S.nw,b),L=rankedLines(S.nw,b),n=L.length,two=n>10,fs=n<=5?40:n<=7?34:n<=10?28:n<=14?24:21,lh=fs*1.5;
   c.font=`800 ${fs}px Nunito, "Apple SD Gothic Neo", sans-serif`;c.fillStyle='#5a3e2b';c.textBaseline='middle';
   const x0=150,colW=two?440:900,maxRows=Math.floor(560/lh);let lines=[];
   L.forEach(x=>wrapText(c,(t&&x===t?'👑 ':'☐ ')+x,colW-10).forEach(z=>lines.push(z)));
