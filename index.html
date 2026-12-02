@@ -238,6 +238,7 @@ body.helper-open #swrite .wrap{padding-right:360px}
 .fxList{max-height:55vh;overflow:auto;border:2px solid var(--line);border-radius:12px;padding:6px}
 .fxRow{display:grid;grid-template-columns:22px 44px 1fr 18px 1.2fr;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px dashed #eadfca;font-size:15px}
 .fxO{color:#b0563f;text-decoration:line-through}.fxA{color:var(--sub)}.fxN{font:700 15px Nunito,sans-serif;border:2px solid #cfe7d8;border-radius:8px;padding:4px 8px;color:#2f7d5b}
+.origL{display:block;font-size:13px;color:#b0563f;font-weight:600;margin:1px 0 3px 22px}
 .fixedTag{font-size:12px;background:#ece9ff;color:#5b5bd6;border-radius:999px;padding:2px 8px;margin-left:6px;cursor:help}
 .cmCmt{width:100%;font:15px/1.5 inherit;border:2px solid var(--line);border-radius:10px;padding:8px;margin-top:4px;resize:vertical}
 .cm{display:grid;grid-template-columns:1fr;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px}
@@ -668,7 +669,7 @@ img.santaFly{position:fixed;top:14%;left:-40%;width:min(520px,60vw);z-index:90;a
 <script src="vocab.js"></script>
 <script>
 /* 공유판: window.SHARE_MODE=true 이면 서버 없이 이 기기에만 저장하고, 마지막에 이미지로 저장해 패들릿에 올려요 */
-window.SHARE_MODE=true;
+window.SHARE_MODE=window.SHARE_MODE||false;
 const SHARE=!!window.SHARE_MODE;
 {
 /* ========== CONFIG ========== */
@@ -1679,20 +1680,23 @@ async function openCards(){
   if(!P.length){$('cardList').innerHTML=`<p class="ko">${B('아직 제출한 버킷리스트가 없어요.','No bucket lists yet.')}</p>`;return}
   $('cardList').innerHTML=P.map(s=>`<div class="cm" data-id="${s.id}">
     <div class="cmBody">
-      <b class="ko" style="font-size:20px">${GRADE}-${TC} · ${s.no}번</b>${(s.bonus||{}).orig?` <span class="fixedTag" title="${esc((s.bonus.orig||[]).filter(Boolean).join('\n'))}">✨ 첨삭됨 · 원래 글은 마우스를 올려 보기</span>`:''} <span class="ko" style="color:var(--sub);font-size:14px">(${finalLines(s.new,s.bonus).length}문장)</span>
-      <div class="cmLines">${(s.new||[]).map((x,i)=>x?`<div class="rvL ${rjOf(s.bonus).includes(i)?'rj':''}"><span>${topOf(s.new,s.bonus)===x?'👑':'☐'} ${esc(x)}</span><button class="rjBtn" data-rj="${i}" title="다시 쓰기 요청">${rjOf(s.bonus).includes(i)?'↩ 요청함 · 취소':'↩'}</button></div>`:'').join('')}</div>
+      <b class="ko" style="font-size:20px">${GRADE}-${TC} · ${s.no}번</b>${(s.bonus||{}).orig?` <span class="fixedTag">✨ 첨삭됨 · 발표에는 고친 글이 나와요</span> <button class="btn ghost small" data-undo style="padding:2px 8px">${B('↺ 원본으로','Undo')}</button>`:''} <span class="ko" style="color:var(--sub);font-size:14px">(${finalLines(s.new,s.bonus).length}문장)</span>
+      <div class="cmLines">${(s.new||[]).map((x,i)=>x?`<div class="rvL ${rjOf(s.bonus).includes(i)?'rj':''}"><span>${topOf(s.new,s.bonus)===x?'👑':'☐'} ${esc(x)}${origAt(s,i)!==null?`<span class="origL">원본 · ${esc(origAt(s,i))}</span>`:''}</span><button class="rjBtn" data-rj="${i}" title="다시 쓰기 요청">${rjOf(s.bonus).includes(i)?'↩ 요청함 · 취소':'↩'}</button></div>`:'').join('')}</div>
       <label class="ko" style="font-size:14px;color:var(--sub)">✍️ 평어 <button class="btn ghost small" data-regen style="padding:2px 8px">${B('다시 만들기','Redo')}</button></label>
       <textarea class="cmCmt" rows="3">${esc(cmtOf(s))}</textarea>
     </div></div>`).join('');
   $('cardList').querySelectorAll('.cm').forEach(el=>{
     const s=TREE.find(x=>x.id===+el.dataset.id),ta=el.querySelector('.cmCmt');
     ta.oninput=()=>ls.set(cmtKey(s),ta.value);
+    const ub=el.querySelector('[data-undo]');if(ub)ub.onclick=async()=>{if(!await ask(`${s.no}번 글을 학생이 처음 쓴 원본으로 되돌릴까요?`,'Restore the original?',{okKo:'되돌리기',okEn:'Restore'}))return;
+      try{await rpc('wt_teacher_edit',{p_pw:TPW,p_id:s.id,p_new:[...s.bonus.orig]});await loadTree(true);openCards();toast('원본으로 되돌렸어요.','Restored.')}catch(e){errToast(e)}};
     el.querySelector('[data-regen]').onclick=()=>{ta.value=genComment(s);ls.set(cmtKey(s),ta.value)};
     el.querySelectorAll('[data-rj]').forEach(bt=>bt.onclick=async()=>{try{const v=await rpc('wt_return_line',{p_pw:TPW,p_id:s.id,p_idx:+bt.dataset.rj});s.bonus={...(s.bonus||{}),rj:Array.isArray(v)?v:[]};
       const on=rjOf(s.bonus).includes(+bt.dataset.rj);bt.closest('.rvL').classList.toggle('rj',on);bt.textContent=on?'↩ 요청함 · 취소':'↩';
       toast(on?'다시 쓰기를 요청했어요. 학생 화면에 표시돼요.':'요청을 취소했어요.',on?'Sent back to the student.':'Cancelled.')}catch(e){errToast(e)}});
   });
 }
+function origAt(s,i){const o=((s.bonus||{}).orig||[])[i];return (typeof o==='string'&&o.trim()&&o.trim()!==(s.new[i]||'').trim())?o:null}
 /* ✨ AI 첨삭: 반 전체 문장을 한 번에 고쳐 보고, 선생님이 확인한 것만 적용해요 */
 async function aiFixAll(){
   const P=TREE.filter(s=>okLines(s.new).length);if(!P.length)return toast('첨삭할 글이 없어요.','Nothing to correct.');
@@ -1730,13 +1734,18 @@ async function aiFixAll(){
 /* ✍️ 평어: 학생 글을 바탕으로 짧게 자동 작성 (선생님이 고치면 이 브라우저에 저장) */
 const cmtKey=s=>`wt_cmt_${TC}_${s.no}`;
 function cmtOf(s){const v=ls.get(cmtKey(s));return typeof v==='string'&&v.trim()?v:genComment(s)}
+// 평가는 학생이 처음 쓴 원본으로 해요 (첨삭 전 글)
+const srcOf=s=>{const o=(s.bonus||{}).orig;return Array.isArray(o)&&o.some(Boolean)?o:(s.new||[])};
+function topSrc(s){const b=s.bonus||{};return b.tp&&b.top!=null&&srcOf(s)[b.top]&&!rjOf(b).includes(b.top)?srcOf(s)[b.top]:''}
 function genComment(s){
-  const b=s.bonus||{},L=finalLines(s.new,b),n=L.length,top=topOf(s.new,b),h=(s.no*7+n)%3;
+  const b=s.bonus||{},L=finalLines(srcOf(s),b),n=L.length,top=topOf(s.new,b),h=(s.no*7+n)%3;
+  const o=b.orig||[],nf=o.length?(s.new||[]).filter((x,i)=>x&&o[i]&&o[i].trim()!==x.trim()).length:0,acc=nf===0?'정확하게':nf<=1?'대체로 바르게':'';
   const has=re=>L.some(x=>re.test(x));
   const topics=[has(/\b(travel|visit|go to)\b/i)&&'가고 싶은 곳',has(/\blearn\b/i)&&'배우고 싶은 것',has(/\bmeet\b/i)&&'만나고 싶은 사람',has(/\b(help|for my|parents|donate|volunteer|save)\b/i)&&'남을 위해 하고 싶은 일'].filter(Boolean);
   const out=[];
-  const s1=[`'I want to ~.' 표현을 활용하여 자신의 버킷리스트를 영어 문장 ${n}개로 정확하게 씀.`,`하고 싶은 일을 묻고 답하는 표현을 익혀 자신의 꿈을 영어 문장 ${n}개로 바르게 표현함.`,`'I want to ~.'를 사용해 ${topics.length?topics.slice(0,2).join('과 ')+' 등 ':''}자신의 꿈을 영어로 ${n}문장 써 냄.`][h];
+  const s1=[`'I want to ~.' 표현을 활용하여 자신의 버킷리스트를 영어 문장 ${n}개로 ${acc||''}${acc?' ':''}씀.`.replace('  ',' '),`하고 싶은 일을 묻고 답하는 표현을 익혀 자신의 꿈을 영어 문장 ${n}개로 ${acc?acc.replace('정확하게','바르게'):''}${acc?' ':''}표현함.`,`'I want to ~.'를 사용해 ${topics.length?topics.slice(0,2).join('과 ')+' 등 ':''}자신의 꿈을 영어로 ${n}문장 써 냄.`][h];
   out.push(n>=8?s1.replace(/\.$/,'')+'으며, 기본 문장보다 많은 문장을 스스로 더 써 보는 적극성을 보임.':s1);
+  if(nf>=2)out.push('철자와 문장 부호를 바르게 쓰는 연습을 꾸준히 하면 더욱 정확한 문장을 쓸 수 있을 것으로 기대됨.');
   if(top)out.push(b.pr?`가장 이루고 싶은 꿈을 '${top}'라고 정하고 자신 있게 읽고 녹음함.`:`가장 이루고 싶은 꿈을 '${top}'라고 정함.`);
   else if(b.pl&&b.pr)out.push('원어민 음성을 듣고 자신의 글을 녹음하며 말하기 연습에 성실히 참여함.');
   if((b.fx||[]).length>=3)out.push('여러 가지 문장을 스스로 만들어 보며 영어 쓰기에 흥미를 보임.');
@@ -1745,7 +1754,7 @@ function genComment(s){
 function downloadCSV(){
   const P=TREE.filter(s=>okLines(s.new).length);if(!P.length)return toast('받을 내용이 없어요.','Nothing to download.');
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const rows=[['반','번호','문장 수','1위 꿈','버킷리스트','평어'],...P.map(s=>[`${GRADE}-${TC}`,s.no,finalLines(s.new,s.bonus).length,topOf(s.new,s.bonus)||'',finalLines(s.new,s.bonus).join(' / '),cmtOf(s)])];
+  const rows=[['반','번호','문장 수','1위 꿈','버킷리스트(학생 원본)','첨삭한 글','평어'],...P.map(s=>[`${GRADE}-${TC}`,s.no,finalLines(srcOf(s),s.bonus).length,topSrc(s)||'',finalLines(srcOf(s),s.bonus).join(' / '),(s.bonus||{}).orig?finalLines(s.new,s.bonus).join(' / '):'',cmtOf(s)])];
   const csv='﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`꿈트리_${GRADE}-${TC}_평어.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
   toast(`${GRADE}-${TC}반 평어 CSV를 받았어요.`,'CSV downloaded.');
